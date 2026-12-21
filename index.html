@@ -15,7 +15,7 @@
 h1{letter-spacing:.18em;margin:0 0 8px;font-size:34px}p{color:#b8cbd7;line-height:1.5}button{background:#b9e4f4;color:#07111a;border:0;border-radius:9px;padding:13px 22px;font-weight:700;font-size:15px}
 #touch{display:none;position:fixed;bottom:22px;left:20px;right:20px;justify-content:space-between;align-items:end;pointer-events:none}
 .pad{pointer-events:auto;width:116px;height:116px;border-radius:50%;background:#b9e4f422;border:1px solid #b9e4f477;display:grid;place-items:center;color:#fff;touch-action:none}
-#look{width:90px;height:90px}
+#look{width:90px;height:90px}#fire{width:78px;height:78px;border-color:#ff9a8c;background:#7b1e2b99;font-weight:700;touch-action:none}
 @media(pointer:coarse){#touch{display:flex}#hint{bottom:155px}}
 .small{font-size:11px;color:#9eb5c3}
 </style>
@@ -27,8 +27,8 @@ h1{letter-spacing:.18em;margin:0 0 8px;font-size:34px}p{color:#b8cbd7;line-heigh
  <div id="status" class="panel">КАРТЫ: <span id="cards">0</span>/3<br>ДРОНЫ: 5 активны</div>
  <div id="hint" class="panel">Исследуй здание и избегай патрульных дронов.</div>
 </div>
-<div id="touch"><div class="pad" id="move">ДВИЖЕНИЕ</div><div class="pad" id="look">ОБЗОР</div></div>
-<div id="start"><section><h1>CLEAR</h1><div class="small">ОБЪЕКТ 07 · ПЕРВЫЙ ПРОХОД</div><p>Исследуй заброшенный двухэтажный комплекс, собери три карты доступа и открой выход. Пять охранных дронов патрулируют здание — не попадайся им на глаза.</p><p class="small">ПК: WASD — движение, мышь — обзор, Shift — быстрый шаг, Esc — освободить курсор.<br>Телефон: левый круг — движение, правый — обзор.</p><button id="begin">НАЧАТЬ</button></section></div>
+<div id="touch"><div class="pad" id="move">ДВИЖЕНИЕ</div><div class="pad" id="fire">ОГОНЬ</div></div>
+<div id="start"><section><h1>CLEAR</h1><div class="small">ОБЪЕКТ 07 · ПЕРВЫЙ ПРОХОД</div><p>Исследуй заброшенный двухэтажный комплекс, собери три карты доступа и открой выход. Пять охранных дронов патрулируют здание — не попадайся им на глаза.</p><p class="small">ПК: WASD — движение, мышь — обзор, Shift — быстрый шаг, Esc — освободить курсор.<br>Телефон: левый круг — движение, свайп по свободной части экрана — обзор, кнопка ОГОНЬ — выстрел.</p><button id="begin">НАЧАТЬ</button></section></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -58,28 +58,39 @@ const cards=[];for(const p of [[-9,0,8],[8,0,-9],[-8,4,-8]]){const c=new THREE.M
 // exit marker
 const exit=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.8,.25),glow);exit.position.set(0,1.4,-13.5);scene.add(exit);
 const drones=[];for(let i=0;i<5;i++){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.42,18,14),metal);body.scale.set(1, .65,1);g.add(body);const eye=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),red);eye.position.set(0,0,.36);g.add(eye);const ring=new THREE.Mesh(new THREE.TorusGeometry(.55,.045,8,24),glow);ring.rotation.x=Math.PI/2;g.add(ring);g.position.set(-9+i*4,1.35+(i>2?4:0),-7+(i%2)*12);scene.add(g);drones.push({g,origin:g.position.clone(),phase:i*1.7,level:i>2?4:0})}
-let yaw=0,pitch=0,keys={},collected=0,active=false,caught=0,joy={x:0,y:0},look={x:0,y:0};const ray=new THREE.Raycaster();
+let yaw=0,pitch=0,keys={},collected=0,active=false,caught=0,joy={x:0,y:0};const ray=new THREE.Raycaster();
 function setHint(t){document.getElementById('hint').textContent=t}
 function start(){document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()}
 document.getElementById('begin').onclick=start;
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape')document.exitPointerLock?.()});document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.25,Math.min(1.25,pitch))}});
-function bindPad(id,cb){const el=document.getElementById(id);let last=null;el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);last={x:e.clientX,y:e.clientY}});el.addEventListener('pointermove',e=>{if(!last)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;last={x:e.clientX,y:e.clientY};cb(dx,dy)});el.addEventListener('pointerup',()=>{last=null;if(id==='move')joy={x:0,y:0};else look={x:0,y:0}})}
-bindPad('move',(dx,dy)=>{joy.x=Math.max(-1,Math.min(1,joy.x+dx/35));joy.y=Math.max(-1,Math.min(1,joy.y+dy/35))});bindPad('look',(dx,dy)=>{yaw-=dx*.008;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.008))});
+function bindPad(id,cb){const el=document.getElementById(id);let last=null;el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);last={x:e.clientX,y:e.clientY}});el.addEventListener('pointermove',e=>{if(!last)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;last={x:e.clientX,y:e.clientY};cb(dx,dy)});el.addEventListener('pointerup',()=>{last=null;if(id==='move')joy={x:0,y:0}})}
+bindPad('move',(dx,dy)=>{joy.x=Math.max(-1,Math.min(1,joy.x+dx/35));joy.y=Math.max(-1,Math.min(1,joy.y+dy/35))});
+let swipe=null;renderer.domElement.style.touchAction='none';renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch' && !e.target.closest('#touch'))swipe={x:e.clientX,y:e.clientY,id:e.pointerId}});renderer.domElement.addEventListener('pointermove',e=>{if(!swipe||swipe.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe={x:e.clientX,y:e.clientY,id:e.pointerId};yaw-=dx*.006;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.006))});renderer.domElement.addEventListener('pointerup',()=>swipe=null);
 function restart(){camera.position.set(0,1.7,10);yaw=0;pitch=0;setHint('Дрон заметил тебя. Попробуй другой маршрут.')}
+
+// Двухствольное оружие от первого лица
+const weapon=new THREE.Group();const gunMat=mat(0x202a31,.35,.7),wood=mat(0x68412c,.65),steel=mat(0x87949a,.3,.8);
+const stock=new THREE.Mesh(new THREE.BoxGeometry(.22,.24,.62),wood);stock.position.set(.42,-.38,-.72);weapon.add(stock);
+for(const x of [-.055,.055]){const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.72,12),steel);barrel.rotation.x=Math.PI/2;barrel.position.set(.42+x,-.30,-1.12);weapon.add(barrel)}
+const receiver=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.28),gunMat);receiver.position.set(.42,-.30,-.76);weapon.add(receiver);camera.add(weapon);scene.add(camera);
+let ammo=2,reloadAt=0;const blood=[];
+function splatter(pos){for(let i=0;i<10;i++){const drop=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.045,6,5),new THREE.MeshBasicMaterial({color:0x9d1018}));drop.position.copy(pos);drop.userData.v=new THREE.Vector3((Math.random()-.5)*2,Math.random()*1.8,(Math.random()-.5)*2);scene.add(drop);blood.push({m:drop,life:1})}}
+function shoot(){if(!active||performance.now()<reloadAt)return;if(ammo<=0){setHint('Перезарядка...');ammo=2;reloadAt=performance.now()+850;return}ammo--;weapon.position.z=.12;setTimeout(()=>weapon.position.z=0,90);ray.setFromCamera(new THREE.Vector2(0,0),camera);let hit=false;for(const d of drones){const to=d.g.position.clone().sub(camera.position),dist=to.length(),angle=ray.ray.direction.angleTo(to.normalize());if(dist<22&&angle<.13){splatter(d.g.position);d.g.visible=false;hit=true;setTimeout(()=>{d.g.visible=true;d.g.position.copy(d.origin)},1800);break}}setHint(hit?'Попадание! Дрон выведен из строя.':'Выстрел. Патронов: '+ammo);if(ammo===0)reloadAt=performance.now()+850}
+document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});document.addEventListener('keydown',e=>{if(e.code==='Space')shoot()});
 const clock=new THREE.Clock();
 function update(dt,t){if(!active)return;
 const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;const speed=(keys.ShiftLeft?6:3.7)*dt;
-const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
 camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(right,side*speed);
 camera.position.x=THREE.MathUtils.clamp(camera.position.x,-12.8,12.8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-12.8,12.8);
 camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
 const upper=camera.position.y>3.7;document.getElementById('floor').textContent=upper?'2':'1';
-drones.forEach((d,i)=>{d.g.position.x=d.origin.x+Math.sin(t*.48+d.phase)*3.2;d.g.position.z=d.origin.z+Math.cos(t*.35+d.phase)*3.2;d.g.rotation.y=t*.5+d.phase;const dist=d.g.position.distanceTo(camera.position);if(dist<1.35){caught++;restart()}});
-cards.forEach((c,i)=>{if(!c.visible)return;c.rotation.y+=dt*1.2;if(c.position.distanceTo(camera.position)<1.5){c.visible=false;collected++;document.getElementById('cards').textContent=collected;setHint('Карта доступа найдена. Осталось: '+(3-collected))}});
+drones.forEach((d,i)=>{if(!d.g.visible)return;d.g.position.x=d.origin.x+Math.sin(t*.48+d.phase)*3.2;d.g.position.z=d.origin.z+Math.cos(t*.35+d.phase)*3.2;d.g.rotation.y=t*.5+d.phase;const dist=d.g.position.distanceTo(camera.position);if(dist<1.35){caught++;restart()}});
+blood.forEach((b,i)=>{b.life-=dt;b.m.position.addScaledVector(b.m.userData.v,dt);b.m.userData.v.y-=4*dt;if(b.life<=0){scene.remove(b.m);blood.splice(i,1)}});\ncards.forEach((c,i)=>{if(!c.visible)return;c.rotation.y+=dt*1.2;if(c.position.distanceTo(camera.position)<1.5){c.visible=false;collected++;document.getElementById('cards').textContent=collected;setHint('Карта доступа найдена. Осталось: '+(3-collected))}});
 if(collected===3){document.getElementById('objective').textContent='Выход разблокирован';exit.material=glow;if(camera.position.distanceTo(exit.position)<2){setHint('МИССИЯ ВЫПОЛНЕНА — ты выбрался!');active=false;document.getElementById('start').style.display='grid';document.querySelector('#start h1').textContent='CLEAR';document.querySelector('#start p').textContent='Отличная работа. Все карты собраны, выход открыт.';document.getElementById('begin').textContent='ИГРАТЬ СНОВА';document.getElementById('begin').onclick=()=>location.reload()}}
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;update(dt,t);renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;update(dt,t);weapon.position.x=.0;renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 })();
 </script>
