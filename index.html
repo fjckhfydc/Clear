@@ -24,11 +24,11 @@ h1{letter-spacing:.18em;margin:0 0 8px;font-size:34px}p{color:#b8cbd7;line-heigh
 <div id="game"></div>
 <div id="hud">
  <div id="mission" class="panel"><b>CLEAR / ОБЪЕКТ 07</b><div id="objective">Найди 3 карты доступа</div><div class="small">Этаж: <span id="floor">1</span></div></div>
- <div id="status" class="panel">КАРТЫ: <span id="cards">0</span>/3<br>ДРОНЫ: 5 активны</div>
- <div id="hint" class="panel">Исследуй здание и избегай патрульных дронов.</div>
+ <div id="status" class="panel">КАРТЫ: <span id="cards">0</span>/3<br>ОХРАНА: 5 активны</div>
+ <div id="hint" class="panel">Исследуй здание и избегай охраны.</div>
 </div>
 <div id="touch"><div class="pad" id="move">ДВИЖЕНИЕ</div><div class="pad" id="fire">ОГОНЬ</div></div>
-<div id="start"><section><h1>CLEAR</h1><div class="small">ОБЪЕКТ 07 · ПЕРВЫЙ ПРОХОД</div><p>Исследуй заброшенный двухэтажный комплекс, собери три карты доступа и открой выход. Пять охранных дронов патрулируют здание — не попадайся им на глаза.</p><p class="small">ПК: WASD — движение, мышь — обзор, Shift — быстрый шаг, Esc — освободить курсор.<br>Телефон: левый круг — движение, свайп по свободной части экрана — обзор, кнопка ОГОНЬ — выстрел.</p><button id="begin">НАЧАТЬ</button></section></div>
+<div id="start"><section><h1>CLEAR</h1><div class="small">ОБЪЕКТ 07 · ПЕРВЫЙ ПРОХОД</div><p>Исследуй заброшенный двухэтажный комплекс, собери три карты доступа и открой выход. Пять охранников патрулируют здание — не попадайся им на глаза.</p><p class="small">ПК: WASD — движение, мышь — обзор, Shift — быстрый шаг, Esc — освободить курсор.<br>Телефон: левый круг — движение, свайп по свободной части экрана — обзор, кнопка ОГОНЬ — выстрел.</p><button id="begin">НАЧАТЬ</button></section></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -38,15 +38,15 @@ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(
 scene.add(new THREE.HemisphereLight(0xb8d8ed,0x18212a,1.25));
 const light=new THREE.DirectionalLight(0xd7eaff,1.5);light.position.set(-8,14,8);light.castShadow=true;scene.add(light);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const wallBoxes=[];
 const concrete=mat(0x52616a),dark=mat(0x26343d),metal=mat(0x71838b,.45,.55),glow=mat(0x52d7ff,.25,.2),yellow=mat(0xf3c75b,.4,.1),red=mat(0xff665e,.4);
-function block(x,y,z,w,h,d,material=concrete){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function block(x,y,z,w,h,d,material=concrete){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);if(h>=1)wallBoxes.push({x,z,w,d,y0:y-h/2,y1:y+h/2});return o}
 block(0,-.25,0,28,.5,28,dark);block(0,4.25,0,28,.5,28,dark);
-for(let x=-14;x<=14;x+=7){block(x,2, -14,.18,4,28,metal);block(x,6, -14,.18,4,28,metal)}
+for(let x=-14;x<=14;x+=7){if(Math.abs(x)===14)continue;block(x,2,-11,.22,4,6,metal);block(x,2,5,.22,4,10,metal);block(x,6,-11,.22,4,6,metal);block(x,6,5,.22,4,10,metal)}
 block(0,2,-14,28,4,.2,concrete);block(-14,2,0,.2,4,28,concrete);block(14,2,0,.2,4,28,concrete);
 block(0,6,14,28,4,.2,concrete);block(-14,6,0,.2,4,28,concrete);block(14,6,0,.2,4,28,concrete);
 // partitions and upper-floor rooms
-block(-5,2,-4,.25,4,12,concrete);block(5,2,4,.25,4,12,concrete);block(0,2,6,10,4,.22,concrete);
-block(-5,6,3,.25,4,10,concrete);block(5,6,-4,.25,4,12,concrete);block(0,6,-9,10,4,.22,concrete);
+block(-5,2,-8,.25,4,4,concrete);block(-5,2,1,.25,4,6,concrete);block(5,2,-1,.25,4,6,concrete);block(5,2,9,.25,4,4,concrete);block(-4,2,6,2,4,.22,concrete);block(4,2,6,2,4,.22,concrete);block(-5,6,0,.25,4,4,concrete);block(-5,6,10,.25,4,4,concrete);block(5,6,-8,.25,4,4,concrete);block(5,6,1,.25,4,6,concrete);block(-4,6,-9,2,4,.22,concrete);block(4,6,-9,2,4,.22,concrete);
 // stair ramp connecting floors
 const ramp=new THREE.Mesh(new THREE.BoxGeometry(4,.28,10),metal);ramp.position.set(9,2,2);ramp.rotation.x=-.38;scene.add(ramp);ramp.receiveShadow=true;
 // lamps
@@ -57,7 +57,7 @@ for(const p of [[-9,0,-2],[8,0,-5],[2,0,10],[-9,4,7],[9,4,3]])block(p[0],.65+p[1
 const cards=[];for(const p of [[-9,0,8],[8,0,-9],[-8,4,-8]]){const c=new THREE.Mesh(new THREE.BoxGeometry(.55,.08,.38),yellow);c.position.set(p[0],p[1]+.9,p[2]);c.rotation.y=.4;scene.add(c);cards.push(c)}
 // exit marker
 const exit=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.8,.25),glow);exit.position.set(0,1.4,-13.5);scene.add(exit);
-const drones=[];for(let i=0;i<5;i++){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.42,18,14),metal);body.scale.set(1, .65,1);g.add(body);const eye=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),red);eye.position.set(0,0,.36);g.add(eye);const ring=new THREE.Mesh(new THREE.TorusGeometry(.55,.045,8,24),glow);ring.rotation.x=Math.PI/2;g.add(ring);g.position.set(-9+i*4,1.35+(i>2?4:0),-7+(i%2)*12);scene.add(g);drones.push({g,origin:g.position.clone(),phase:i*1.7,level:i>2?4:0})}
+const guards=[];for(let i=0;i<5;i++){const g=new THREE.Group();const uniform=mat(i%2?0x354b65:0x4c5960),skin=mat(0xc58d68),boots=mat(0x171d24);const torso=new THREE.Mesh(new THREE.BoxGeometry(.48,.72,.28),uniform);torso.position.y=.95;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.2,14,12),skin);head.position.y=1.48;g.add(head);const legs=new THREE.Mesh(new THREE.BoxGeometry(.38,.55,.24),boots);legs.position.y=.32;g.add(legs);const visor=new THREE.Mesh(new THREE.BoxGeometry(.27,.07,.04),glow);visor.position.set(0,1.5,.18);g.add(visor);g.position.set(-9+i*4,0,-7+(i%2)*12);scene.add(g);guards.push({g,origin:g.position.clone(),phase:i*1.7,level:i>2?4:0})}
 let yaw=0,pitch=0,keys={},collected=0,active=false,caught=0,joy={x:0,y:0};const ray=new THREE.Raycaster();
 function setHint(t){document.getElementById('hint').textContent=t}
 function start(){document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()}
@@ -67,7 +67,7 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===rende
 function bindPad(id,cb){const el=document.getElementById(id);let last=null;el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);last={x:e.clientX,y:e.clientY}});el.addEventListener('pointermove',e=>{if(!last)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;last={x:e.clientX,y:e.clientY};cb(dx,dy)});el.addEventListener('pointerup',()=>{last=null;if(id==='move')joy={x:0,y:0}})}
 bindPad('move',(dx,dy)=>{joy.x=Math.max(-1,Math.min(1,joy.x+dx/35));joy.y=Math.max(-1,Math.min(1,joy.y+dy/35))});
 let swipe=null;renderer.domElement.style.touchAction='none';renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch' && !e.target.closest('#touch'))swipe={x:e.clientX,y:e.clientY,id:e.pointerId}});renderer.domElement.addEventListener('pointermove',e=>{if(!swipe||swipe.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe={x:e.clientX,y:e.clientY,id:e.pointerId};yaw-=dx*.006;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.006))});renderer.domElement.addEventListener('pointerup',()=>swipe=null);
-function restart(){camera.position.set(0,1.7,10);yaw=0;pitch=0;setHint('Дрон заметил тебя. Попробуй другой маршрут.')}
+function restart(){camera.position.set(0,1.7,10);yaw=0;pitch=0;setHint('Охранник поймал тебя. Попробуй другой маршрут.')}
 
 // Двухствольное оружие от первого лица
 const weapon=new THREE.Group();const gunMat=mat(0x202a31,.35,.7),wood=mat(0x68412c,.65),steel=mat(0x87949a,.3,.8);
@@ -76,13 +76,15 @@ for(const x of [-.055,.055]){const barrel=new THREE.Mesh(new THREE.CylinderGeome
 const receiver=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.28),gunMat);receiver.position.set(.42,-.30,-.76);weapon.add(receiver);camera.add(weapon);scene.add(camera);
 let ammo=2,reloadAt=0;const blood=[];
 function splatter(pos){for(let i=0;i<10;i++){const drop=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.045,6,5),new THREE.MeshBasicMaterial({color:0x9d1018}));drop.position.copy(pos);drop.userData.v=new THREE.Vector3((Math.random()-.5)*2,Math.random()*1.8,(Math.random()-.5)*2);scene.add(drop);blood.push({m:drop,life:1})}}
-function shoot(){if(!active||performance.now()<reloadAt)return;if(ammo<=0){setHint('Перезарядка...');ammo=2;reloadAt=performance.now()+850;return}ammo--;weapon.position.z=.12;setTimeout(()=>weapon.position.z=0,90);ray.setFromCamera(new THREE.Vector2(0,0),camera);let hit=false;for(const d of drones){const to=d.g.position.clone().sub(camera.position),dist=to.length(),angle=ray.ray.direction.angleTo(to.normalize());if(dist<22&&angle<.13){splatter(d.g.position);d.g.visible=false;hit=true;setTimeout(()=>{d.g.visible=true;d.g.position.copy(d.origin)},1800);break}}setHint(hit?'Попадание! Дрон выведен из строя.':'Выстрел. Патронов: '+ammo);if(ammo===0)reloadAt=performance.now()+850}
+function shoot(){if(!active||performance.now()<reloadAt)return;if(ammo<=0){setHint('Перезарядка...');ammo=2;reloadAt=performance.now()+850;return}ammo--;weapon.position.z=.12;setTimeout(()=>weapon.position.z=0,90);ray.setFromCamera(new THREE.Vector2(0,0),camera);let hit=false;for(const d of guards){const to=d.g.position.clone().sub(camera.position),dist=to.length(),angle=ray.ray.direction.angleTo(to.normalize());if(dist<22&&angle<.13){splatter(d.g.position);d.g.visible=false;hit=true;setTimeout(()=>{d.g.visible=true;d.g.position.copy(d.origin)},1800);break}}setHint(hit?'Попадание! Дрон выведен из строя.':'Выстрел. Патронов: '+ammo);if(ammo===0)reloadAt=performance.now()+850}
 document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});document.addEventListener('keydown',e=>{if(e.code==='Space')shoot()});
+function blockedAt(x,z,y,r=.34){for(const b of wallBoxes){if(y+.15<b.y0||y-1.65>b.y1)continue;const qx=Math.max(b.x-b.w/2,Math.min(x,b.x+b.w/2)),qz=Math.max(b.z-b.d/2,Math.min(z,b.z+b.d/2));if((x-qx)**2+(z-qz)**2<r*r)return true}return false}
+function moveColliding(obj,dx,dz,y,r){if(!blockedAt(obj.position.x+dx,obj.position.z,y,r))obj.position.x+=dx;if(!blockedAt(obj.position.x,obj.position.z+dz,y,r))obj.position.z+=dz}
 const clock=new THREE.Clock();
 function update(dt,t){if(!active)return;
 const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;const speed=(keys.ShiftLeft?6:3.7)*dt;
 const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(right,side*speed);
+const mx=dir.x*forward*speed+right.x*side*speed,mz=dir.z*forward*speed+right.z*side*speed;moveColliding(camera,mx,mz,camera.position.y,.38);
 camera.position.x=THREE.MathUtils.clamp(camera.position.x,-12.8,12.8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-12.8,12.8);
 camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
 const upper=camera.position.y>3.7;document.getElementById('floor').textContent=upper?'2':'1';
