@@ -111,6 +111,28 @@ default:return '<div class="empty"><b>✦</b>Приложение загружа
 function openApp(id){activeApp=id;$('appTitle').textContent=appNames[id]||'Приложение';$('appBody').innerHTML=appContent(id);$('homeScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('appAction').textContent=id==='settings'?'⚙':'•••';bindApp(id)}
 function goHome(){$('appScreen').classList.add('hidden');$('homeScreen').classList.remove('hidden');activeApp=''}
 document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));$('backHome').onclick=goHome;
+/* Touch navigation: swipe right returns from an app to the home screen.
+   Swipe left/right on the home screen switches between app pages when added later. */
+(function(){
+ let sx=0,sy=0,started=false;
+ const surface=$('phone')||document.querySelector('.phone');
+ surface.addEventListener('touchstart',e=>{
+   if(e.touches.length!==1)return;
+   const t=e.touches[0];sx=t.clientX;sy=t.clientY;started=true;
+ },{passive:true});
+ surface.addEventListener('touchend',e=>{
+   if(!started||!e.changedTouches.length)return;started=false;
+   const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+   if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.25)return;
+   const target=e.target;
+   if(target.closest('input,textarea,button,a,[contenteditable="true"]'))return;
+   if(activeApp && dx>0 && sx<95){goHome();return;}
+   if(activeApp && dx>115){goHome();return;}
+   if(!activeApp && dx< -110){toast('Открой приложение, чтобы начать ✦');}
+ },{passive:true});
+ surface.addEventListener('touchcancel',()=>{started=false},{passive:true});
+})();
+
 function bindApp(id){
 if(id==='gram'){$('newPost').onclick=()=>{const t=prompt('О чём хочешь рассказать?');if(t){posts.unshift({user:'you.aura',tag:'@you',avatar:'A',time:'только что',text:t,art:'✨',likes:0});$('appBody').innerHTML=gramView();bindApp('gram')}};document.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{let i=b.dataset.like;likes[i]=(likes[i]||posts[i].likes)+1;localStorage.setItem('auraLikes',JSON.stringify(likes));b.textContent='♥ '+likes[i]})}
 if(id==='chat'){$('chatForm').onsubmit=e=>{e.preventDefault();let v=$('chatInput').value.trim();if(!v)return;let m=document.createElement('div');m.className='chat-row';m.innerHTML='<div class="mini-avatar">A</div><div><strong>Ты</strong><p></p></div><time>сейчас</time>';m.querySelector('p').textContent=v;$('chatMessages').append(m);$('chatInput').value=''}}
