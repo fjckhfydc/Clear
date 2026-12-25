@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#090d18"><meta name="description" content="AURA Phone — твой цифровой смартфон с собственной экосистемой приложений.">
-<title>AURA PHONE</title>
+<title>AURA</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{--bg:#080d18;--glass:#101a2cdd;--line:#ffffff18;--text:#f4f7ff;--muted:#9ba9c1;--accent:#a7b9ff;--accent2:#83e1d0;--pink:#e8a9d2}
@@ -44,7 +44,7 @@ button,input{font:inherit}button{border:0;color:inherit;cursor:pointer;-webkit-t
 </head>
 <body>
 <div class="ambient"></div><div class="stage">
-<div class="brandline"><strong>AURA <span style="color:#a7b9ff">PHONE</span></strong><span>YOUR WORLD. YOUR RULES.</span></div>
+<div class="brandline"><strong>AURA</strong><span>YOUR WORLD. YOUR RULES.</span></div>
 <div class="phone">
 <div class="wallpaper"></div>
 <div class="status"><span id="clock">9:41</span><div class="island"></div><div class="status-right"><span>▮▮▮</span><span>◉</span><span>▰</span></div></div>
@@ -74,16 +74,16 @@ button,input{font:inherit}button{border:0;color:inherit;cursor:pointer;-webkit-t
 </div><div class="home-indicator"></div>
 </div>
 <div class="screen app-screen hidden" id="appScreen"><div class="app-head"><button class="back" id="backHome">‹</button><div class="app-title" id="appTitle">Приложение</div><button class="app-action" id="appAction">•••</button></div><div class="app-body" id="appBody"></div><div class="bottom-nav" id="appNav"></div><div class="home-indicator"></div></div>
-<div class="lock" id="lockScreen"><div class="lock-time" id="lockTime">09:41</div><div class="lock-date" id="lockDate">Пятница, 26 декабря</div><div class="lock-orb">✦</div><button class="unlock" id="unlockBtn">СВАЙПНИ В СВОЙ AURA →</button><div class="lock-hint">AURA PHONE · ТВОЁ ПРОСТРАНСТВО</div></div>
+
 <div class="toast" id="toast"></div>
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
 const appNames={chat:'Aura Chat',gram:'Aura Gram',pulse:'Pulse',browser:'Браузер',camera:'Камера',music:'Aura Music',gallery:'Галерея',store:'Aura Store',settings:'Настройки',notes:'Заметки',games:'Игры',files:'Файлы'};
 let activeApp='',likes=JSON.parse(localStorage.getItem('auraLikes')||'{}');
-function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});$('lockTime').textContent=$('clock').textContent;$('dateText').textContent=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});$('lockDate').textContent=$('dateText').textContent}
+function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});$('dateText').textContent=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}
 tick();setInterval(tick,15000);
-$('unlockBtn').onclick=()=>$('lockScreen').classList.add('off');
+
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1900)}
 const posts=[
 {user:'mira.jpg',tag:'@mira',avatar:'M',time:'12 мин назад',text:'Иногда лучший план на день — просто выйти погулять и посмотреть, куда приведёт дорога. 🌿',art:'🌿',likes:128},
@@ -102,7 +102,7 @@ case'camera':return '<div class="feature" style="text-align:center;padding:40px 
 case'music':return '<div class="feature" style="text-align:center;padding:28px 18px"><div style="width:170px;height:170px;margin:0 auto 20px;border-radius:35px;background:linear-gradient(145deg,#e2b6ff,#6b66c5);display:grid;place-items:center;font-size:65px;box-shadow:0 20px 45px #0005">♫</div><div class="weather-label">AURA MUSIC</div><h3>Твоя музыка</h3><p>Добавь аудиофайл с устройства и слушай прямо здесь.</p><input type="file" id="audioFile" accept="audio/*" class="search"><audio id="audioPlayer" controls style="width:100%;display:none"></audio></div>';
 case'gallery':return '<div class="empty"><b>🌄</b>Твоя галерея пока пуста.<br>Добавь фотографии с устройства.</div><input type="file" id="galleryFiles" accept="image/*" multiple class="search"><div id="galleryPreview" style="display:grid;grid-template-columns:1fr 1fr;gap:9px"></div>';
 case'store':return '<div class="feature"><div class="weather-label">AURA STORE</div><h3>Магазин приложений</h3><p>Подборка приложений для твоего смартфона.</p></div>'+[['🗺️','Карты','Планируй маршруты'],['📚','Читалка','Книги и статьи'],['🧘','Focus','Время для себя'],['🛡️','Privacy','Твои настройки приватности']].map(x=>'<div class="list-row" style="display:flex;align-items:center;gap:12px"><span style="font-size:24px">'+x[0]+'</span><div style="flex:1"><b>'+x[1]+'</b><p style="margin:4px 0 0;color:#c3cee1;font-size:10px">'+x[2]+'</p></div><button class="app-action" onclick="toast(\'Скоро появится в магазине\')">Открыть</button></div>').join('');
-case'settings':return '<div class="feature"><div class="weather-label">УСТРОЙСТВО</div><h3>AURA Phone One</h3><p>AURA OS · Версия 1.0 · Персональное пространство</p></div><div class="setting-row">Уведомления <button class="toggle on" data-toggle></button></div><div class="setting-row">Эффекты интерфейса <button class="toggle on" data-toggle></button></div><div class="setting-row">Не беспокоить <button class="toggle" data-toggle></button></div><div class="setting-row">Тёмная тема <button class="toggle on" data-toggle></button></div><button class="primary" id="wallpaperBtn" style="width:100%;margin-top:10px">СМЕНИТЬ ОБОИ</button><div class="list-row" style="margin-top:12px"><b>О телефоне</b><p style="color:#c3cee1;font-size:10px">AURA PHONE — концепт смартфона внутри сайта.</p></div>';
+case'settings':return '<div class="feature"><div class="weather-label">УСТРОЙСТВО</div><h3>AURA Phone One</h3><p>AURA OS · Версия 1.0 · Персональное пространство</p></div><div class="setting-row">Уведомления <button class="toggle on" data-toggle></button></div><div class="setting-row">Эффекты интерфейса <button class="toggle on" data-toggle></button></div><div class="setting-row">Не беспокоить <button class="toggle" data-toggle></button></div><div class="setting-row">Тёмная тема <button class="toggle on" data-toggle></button></div><button class="primary" id="wallpaperBtn" style="width:100%;margin-top:10px">СМЕНИТЬ ОБОИ</button><div class="list-row" style="margin-top:12px"><b>О телефоне</b><p style="color:#c3cee1;font-size:10px">AURA — твой цифровой смартфон внутри сайта.</p></div>';
 case'notes':return '<div class="weather-label" style="margin-bottom:10px">МОИ ЗАМЕТКИ · АВТОСОХРАНЕНИЕ</div><textarea class="note" id="notesArea" placeholder="Запиши идею, мысль или план..."></textarea><div class="weather-foot" id="noteStatus" style="margin-top:8px">Сохраняется на этом устройстве</div>';
 case'games':return '<div class="feature"><div style="font-size:35px">🎮</div><h3>Aura Arcade</h3><p>Мини-игры и развлечения в твоём телефоне.</p></div><div class="list-row"><b>🧠 Быстрый счёт</b><p style="font-size:11px;color:#c3cee1">Проверь скорость реакции.</p><button class="primary" id="mathGame">ИГРАТЬ</button><p id="mathQuestion"></p></div><div class="list-row"><b>🎲 Случайное число</b><p style="font-size:11px;color:#c3cee1">Нажми и испытай удачу.</p><button class="primary" id="diceGame">БРОСИТЬ КУБИК</button></div>';
 case'files':return '<div class="empty"><b>📁</b>Файлы устройства<br><small>Выбери документы или изображения, чтобы добавить их в это пространство.</small></div><input type="file" id="filePicker" multiple class="search"><div id="fileNames"></div>';
